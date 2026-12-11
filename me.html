@@ -383,6 +383,26 @@
             orphans: 3;
             widows: 3;
         }
+        .me-bio p {
+            margin: 0 0 1em;
+        }
+        .me-bio p:last-child {
+            margin-bottom: 0;
+        }
+        .me-bio .me-bio-list-intro {
+            margin-bottom: 0;
+        }
+        .me-bio ul {
+            margin: 0 0 1em;
+            padding-left: 1.3em;
+            list-style-position: outside;
+        }
+        .me-bio ul:last-child {
+            margin-bottom: 0;
+        }
+        .me-bio li {
+            margin: 0;
+        }
         .me-bio-wrapper {
             position: relative;
             max-width: 700px;
@@ -496,8 +516,17 @@
         </div>
 
         <div class="me-bio-wrapper">
-            <p class="me-bio me-bio-spacer" aria-hidden="true">The only thing I wanted to be more than a doctor was an artist. So I became a writer instead. Now I'm a Texas-born, New England-bred barroom socialite, chronic gambler and former <a href="https://tojoshuablanco.wixsite.com/student" style="color:#0000EE;text-decoration:none;" class="bio-here-link">professional student</a> trying to find the right balance between eating too much halal and not doing enough yoga. Contrary to popular belief, the &ldquo;ua&rdquo; in my name is not silent. Currently my biggest challenge in life is teaching my puppy the floor is not a bathroom. And yes, I know how to fly airplanes. Sort of. Call me if you want my phone to start quacking. Email if you want it to whistle. To see my r&eacute;sum&eacute;, press&nbsp;<a href="resume.html" style="color:#0000EE;text-decoration:none;">here</a>.</p>
-            <p class="me-bio me-bio-typed"><span id="me-bio-text"></span><span class="caret caret-floating" id="caret-bio" style="display:none;"></span></p>
+            <div class="me-bio me-bio-spacer" aria-hidden="true">
+                <p>The only thing I wanted to be more than a doctor was an artist. So I became a writer instead. Now I'm a Texas-born, New England-bred barroom socialite, chronic gambler and former <a href="https://tojoshuablanco.wixsite.com/student" style="color:#D3B255;text-decoration:underline;" class="bio-here-link">professional student</a> trying to find the right balance between playing too much piano and not doing enough yoga.</p>
+                <p class="me-bio-list-intro">Some fun facts:</p>
+                <ul>
+                    <li>Contrary to popular belief, the &ldquo;ua&rdquo; in my name is not silent.</li>
+                    <li>Currently my biggest challenge in life is still teaching my puppy the floor is not a bathroom.</li>
+                    <li>I also know how to fly airplanes. Sort of.</li>
+                </ul>
+                <p>Call me if you want my phone to start quacking. Email if you want it to whistle. To see my r&eacute;sum&eacute;, press&nbsp;<a href="resume.html" style="color:#D3B255;text-decoration:underline;">here</a>.</p>
+            </div>
+            <div class="me-bio me-bio-typed" id="me-bio-text"><span class="caret caret-floating" id="caret-bio" style="display:none;"></span></div>
         </div>
 
         <div class="me-awards">
@@ -587,11 +616,33 @@
             const headingText = "Hi, I'm Joshua!";
 
             const bioSegments = [
+                { type: 'p-start' },
                 { type: 'text', value: "The only thing I wanted to be more than a doctor was an artist. So I became a writer instead. Now I'm a Texas-born, New England-bred barroom socialite, chronic gambler and former " },
-                { type: 'link', value: "professional student", href: "https://tojoshuablanco.wixsite.com/student", style: "color:#0000EE;text-decoration:none;", className: "bio-here-link" },
-                { type: 'text', value: " trying to find the right balance between eating too much halal and not doing enough yoga. Contrary to popular belief, the \u201cua\u201d in my name is not silent. Currently my biggest challenge in life is teaching my puppy the floor is not a bathroom. And yes, I know how to fly airplanes. Sort of. Call me if you want my phone to start quacking. Email if you want it to whistle. To see my résumé, press " },
-                { type: 'link', value: "here", href: "resume.html", style: "color:#0000EE;text-decoration:none;", className: "bio-here-link" },
-                { type: 'text', value: "." }
+                { type: 'link', value: "professional student", href: "https://tojoshuablanco.wixsite.com/student", style: "color:#D3B255;text-decoration:underline;", className: "bio-here-link" },
+                { type: 'text', value: " trying to find the right balance between playing too much piano and not doing enough yoga." },
+                { type: 'p-end' },
+
+                { type: 'p-start', className: 'me-bio-list-intro' },
+                { type: 'text', value: "Some fun facts:" },
+                { type: 'p-end' },
+
+                { type: 'ul-start' },
+                { type: 'li-start' },
+                { type: 'text', value: "Contrary to popular belief, the \u201cua\u201d in my name is not silent." },
+                { type: 'li-end' },
+                { type: 'li-start' },
+                { type: 'text', value: "Currently my biggest challenge in life is still teaching my puppy the floor is not a bathroom." },
+                { type: 'li-end' },
+                { type: 'li-start' },
+                { type: 'text', value: "I also know how to fly airplanes. Sort of." },
+                { type: 'li-end' },
+                { type: 'ul-end' },
+
+                { type: 'p-start' },
+                { type: 'text', value: "Call me if you want my phone to start quacking. Email if you want it to whistle. To see my résumé, press " },
+                { type: 'link', value: "here", href: "resume.html", style: "color:#D3B255;text-decoration:underline;", className: "bio-here-link" },
+                { type: 'text', value: "." },
+                { type: 'p-end' }
             ];
 
             const SENTENCE_ENDERS = ['.', '!', '?'];
@@ -643,39 +694,97 @@
                 next();
             }
 
-            function typeBio(onDone) {
-                // Pre-render every character (and link) up front, hidden, so the
-                // paragraph's final wrapped layout is established before typing
-                // starts revealing characters.
-                const reveals = []; // { span, ch, link (optional) }
+            function buildBio(root, animated) {
+                // Builds the bio's paragraph/list DOM from bioSegments. In
+                // animated mode, every character is pre-rendered hidden (so
+                // final line-wrapping is established before typing starts)
+                // and returned as a flat reveal list; in instant mode, text
+                // is inserted directly for the "already seen it" skip path.
+                const reveals = []; // { span, ch, link (optional), revealWith (optional) }
+                let container = root;
+                let currentList = null;
+                // A bullet's marker renders as soon as its <li> exists, even
+                // while that <li>'s own character spans are still at
+                // opacity:0 — so the <li> itself starts hidden too, and gets
+                // revealed alongside its first character.
+                let pendingReveal = null;
 
                 bioSegments.forEach(seg => {
-                    let container = bioTarget;
-                    let link = null;
-                    if (seg.type === 'link') {
-                        link = document.createElement('a');
-                        link.href = seg.href;
-                        link.target = seg.href.startsWith('http') ? '_blank' : '_self';
-                        if (seg.style) {
-                            link.style.cssText = seg.style;
-                            if (seg.className) link.className = seg.className;
-                        } else {
-                            link.style.color = '#000';
+                    switch (seg.type) {
+                        case 'p-start': {
+                            const p = document.createElement('p');
+                            if (seg.className) p.className = seg.className;
+                            root.appendChild(p);
+                            container = p;
+                            break;
                         }
-                        // Prevent clicking/hovering a link before its text is
-                        // actually visible.
-                        link.style.pointerEvents = 'none';
-                        bioTarget.appendChild(link);
-                        container = link;
-                    }
-
-                    for (let i = 0; i < seg.value.length; i++) {
-                        const ch = seg.value.charAt(i);
-                        const span = makeCharSpan(ch);
-                        container.appendChild(span);
-                        reveals.push({ span, ch, link });
+                        case 'ul-start': {
+                            const ul = document.createElement('ul');
+                            root.appendChild(ul);
+                            currentList = ul;
+                            break;
+                        }
+                        case 'li-start': {
+                            const li = document.createElement('li');
+                            if (animated) li.style.opacity = '0';
+                            currentList.appendChild(li);
+                            container = li;
+                            pendingReveal = li;
+                            break;
+                        }
+                        case 'p-end':
+                        case 'li-end':
+                        case 'ul-end':
+                            break;
+                        case 'link': {
+                            const link = document.createElement('a');
+                            link.href = seg.href;
+                            link.target = seg.href.startsWith('http') ? '_blank' : '_self';
+                            if (seg.style) {
+                                link.style.cssText = seg.style;
+                                if (seg.className) link.className = seg.className;
+                            } else {
+                                link.style.color = '#000';
+                            }
+                            container.appendChild(link);
+                            if (animated) {
+                                // Prevent clicking/hovering a link before its
+                                // text is actually visible.
+                                link.style.pointerEvents = 'none';
+                                for (let i = 0; i < seg.value.length; i++) {
+                                    const ch = seg.value.charAt(i);
+                                    const span = makeCharSpan(ch);
+                                    link.appendChild(span);
+                                    reveals.push({ span, ch, link, revealWith: pendingReveal });
+                                    pendingReveal = null;
+                                }
+                            } else {
+                                link.textContent = seg.value;
+                            }
+                            break;
+                        }
+                        default: {
+                            if (animated) {
+                                for (let i = 0; i < seg.value.length; i++) {
+                                    const ch = seg.value.charAt(i);
+                                    const span = makeCharSpan(ch);
+                                    container.appendChild(span);
+                                    reveals.push({ span, ch, link: null, revealWith: pendingReveal });
+                                    pendingReveal = null;
+                                }
+                            } else {
+                                container.appendChild(document.createTextNode(seg.value));
+                            }
+                            break;
+                        }
                     }
                 });
+
+                return reveals;
+            }
+
+            function typeBio(onDone) {
+                const reveals = buildBio(bioTarget, true);
 
                 let idx = 0;
                 function next() {
@@ -684,7 +793,8 @@
                         return;
                     }
 
-                    const { span, ch, link } = reveals[idx];
+                    const { span, ch, link, revealWith } = reveals[idx];
+                    if (revealWith) revealWith.style.opacity = '1';
                     span.style.opacity = '1';
                     positionCaret(bioCaret, span);
 
@@ -740,18 +850,7 @@
                     bioCaret.style.display = 'none';
                     // Show full bio immediately
                     const bioTarget = document.getElementById('me-bio-text');
-                    bioSegments.forEach(seg => {
-                        if (seg.type === 'link') {
-                            const a = document.createElement('a');
-                            a.href = seg.href;
-                            a.target = seg.href.startsWith('http') ? '_blank' : '_self';
-                            if (seg.style) { a.style.cssText = seg.style; if (seg.className) a.className = seg.className; } else { a.style.color = '#000'; }
-                            a.textContent = seg.value;
-                            bioTarget.appendChild(a);
-                        } else {
-                            bioTarget.appendChild(document.createTextNode(seg.value));
-                        }
-                    });
+                    buildBio(bioTarget, false);
                     // Draw all stick figure paths instantly
                     document.querySelectorAll('#stick-figure .sf-path').forEach(p => {
                         const l = p.getTotalLength();
