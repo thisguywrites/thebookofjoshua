@@ -406,7 +406,7 @@
         .me-bio-wrapper {
             position: relative;
             max-width: 700px;
-            margin: 0 auto 50px;
+            margin: 0 auto 120px;
         }
         .me-bio-wrapper .me-bio {
             margin: 0;
@@ -700,7 +700,7 @@
                 // final line-wrapping is established before typing starts)
                 // and returned as a flat reveal list; in instant mode, text
                 // is inserted directly for the "already seen it" skip path.
-                const reveals = []; // { span, ch, link (optional), revealWith (optional) }
+                const reveals = []; // { span, ch, link (optional), revealWith (optional), isBlockStart (optional) }
                 let container = root;
                 let currentList = null;
                 // A bullet's marker renders as soon as its <li> exists, even
@@ -708,6 +708,12 @@
                 // opacity:0 — so the <li> itself starts hidden too, and gets
                 // revealed alongside its first character.
                 let pendingReveal = null;
+                // A new paragraph/list-item has no literal space character
+                // before it the way two sentences in the same block do, so
+                // the sentence-end pause check below needs its own signal
+                // for "this character starts a new block" to still pause
+                // after e.g. "...yoga." before "Some fun facts:".
+                let pendingBlockStart = false;
 
                 bioSegments.forEach(seg => {
                     switch (seg.type) {
@@ -716,6 +722,7 @@
                             if (seg.className) p.className = seg.className;
                             root.appendChild(p);
                             container = p;
+                            pendingBlockStart = true;
                             break;
                         }
                         case 'ul-start': {
@@ -755,8 +762,9 @@
                                     const ch = seg.value.charAt(i);
                                     const span = makeCharSpan(ch);
                                     link.appendChild(span);
-                                    reveals.push({ span, ch, link, revealWith: pendingReveal });
+                                    reveals.push({ span, ch, link, revealWith: pendingReveal, isBlockStart: pendingBlockStart });
                                     pendingReveal = null;
+                                    pendingBlockStart = false;
                                 }
                             } else {
                                 link.textContent = seg.value;
@@ -769,8 +777,9 @@
                                     const ch = seg.value.charAt(i);
                                     const span = makeCharSpan(ch);
                                     container.appendChild(span);
-                                    reveals.push({ span, ch, link: null, revealWith: pendingReveal });
+                                    reveals.push({ span, ch, link: null, revealWith: pendingReveal, isBlockStart: pendingBlockStart });
                                     pendingReveal = null;
+                                    pendingBlockStart = false;
                                 }
                             } else {
                                 container.appendChild(document.createTextNode(seg.value));
@@ -805,6 +814,18 @@
                     idx++;
 
                     const nextCh = idx < reveals.length ? reveals[idx].ch : '';
+                    const nextIsBlockStart = idx < reveals.length && reveals[idx].isBlockStart;
+                    // A new paragraph has no literal space before it the way
+                    // two sentences in the same paragraph do, so it can't
+                    // rely on the nextCh check below. Give it a fixed pause
+                    // (matching the in-paragraph sentence pause) instead of
+                    // the alternating short/long toggle, which would make
+                    // the two pauses match or not by sheer luck of how many
+                    // pauses happened to come before.
+                    if (SENTENCE_ENDERS.includes(ch) && nextIsBlockStart) {
+                        setTimeout(next, PAUSE_SHORT);
+                        return;
+                    }
                     const isSentenceEnd = SENTENCE_ENDERS.includes(ch) && (nextCh === ' ' || nextCh === '');
                     setTimeout(next, isSentenceEnd ? nextPause() : CHAR_DELAY);
                 }
